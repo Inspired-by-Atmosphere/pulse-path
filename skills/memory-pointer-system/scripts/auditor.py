@@ -28,9 +28,12 @@ USER = _p("AUDIT_USER", os.path.join("memories", "USER.md"))
 FACT_DB = _p("AUDIT_FACT_DB", "memory_store.db")
 REPORT = _p("AUDIT_REPORT", os.path.join("reports", "memory-audit-report.md"))
 SKILLS = _p("AUDIT_SKILLS", "skills")
-VIKING_ROOT = os.path.expanduser(os.environ.get("VIKING_ROOT")
-                                 or os.path.join("~", ".openviking", "data", "viking", "default",
-                                                 "user", "default", "memories"))
+# 记忆条目（ticket 入库后的 .md）所在根。OV（OpenViking）2026-11-18 退役，
+# 语义库已迁到本地 store；环境变量 MEMORY_STORE_ROOT 指过去，未设置则用 HERMES_HOME 下的默认位置。
+MEM_STORE_ROOT = os.path.expanduser(
+    os.environ.get("MEMORY_STORE_ROOT")
+    or os.environ.get("VIKING_ROOT")          # 兼容旧配置
+    or os.path.join(HERMES_HOME, "memory_store", "memories"))
 
 
 def _resolve(p):
@@ -55,7 +58,7 @@ def write_report(text):
 
 
 def verify_ticket_chain():
-    """ticket→入库链路核对：status=processed 的 ticket，其 curator 写入的 viking 文件必须真实存在"""
+    """ticket→入库链路核对：status=processed 的 ticket，其 curator 写入的记忆文件必须真实存在"""
     rules = {}
     try:
         rules = json.load(io.open(os.path.join(BASE, "mem_rules.json"), encoding="utf-8"))
@@ -84,7 +87,7 @@ def verify_ticket_chain():
             subdir = subdir_map.get(t.get("type", ""), "entities")
             base = (t.get("source") or t.get("content") or "memory")[:30]
             fname = re.sub(r'[\\/:*?"<>|\r\n]', "_", base) + ".md"
-            p = os.path.join(VIKING_ROOT, subdir, fname)
+            p = os.path.join(MEM_STORE_ROOT, subdir, fname)
             if not os.path.exists(p):
                 broken.append((t.get("id", "?"), t.get("type", "?"), f"{subdir}/{fname}"))
     if processed == 0:
@@ -146,7 +149,7 @@ USAGE = """auditor — 内容级记忆审计（只读，不修改任何数据）
   AUDIT_FACT_DB    fact 库    默认 $HERMES_HOME/memory_store.db
   AUDIT_SKILLS     技能库根   默认 $HERMES_HOME/skills
   AUDIT_REPORT     报告落盘   默认 $HERMES_HOME/reports/memory-audit-report.md
-  VIKING_ROOT      语义库根   默认 ~/.openviking/data/viking/default/user/default/memories
+  MEMORY_STORE_ROOT 记忆条目根  默认 $HERMES_HOME/memory_store/memories
 
 退出码: 恒 0（问题经 stdout 传递）
 """
@@ -212,7 +215,7 @@ def main():
         issues.append(("warning", f"指针疑似断链 {len(broken)} 条",
                        [f"  L{ln}: {t}" for ln, t in broken]))
 
-    # 4. ticket→入库链路核对（curator 说 processed，viking 必须真有）
+    # 4. ticket→入库链路核对（curator 说 processed，记忆库必须真有）
     tchain = verify_ticket_chain()
     if tchain:
         processed_n, broken_t = tchain[0]

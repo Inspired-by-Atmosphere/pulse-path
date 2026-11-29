@@ -20,8 +20,8 @@ v2 架构（2026-08-19 用户拍板"规则表+单引擎"，替代 v1 打补丁�
     加新验证器     → 引擎注册表加 1 个纯函数（校验规则数据化，引擎无业务 if）
     加新问题检测   → damage.detect 加 1 条
 
-scheme 清单（11 种，全部由 mem_rules.json 声明）:
-    skill:// doc:// script:// cfg:// env:// viking:// fact:// rule:// cron:// mem://
+scheme 清单（10 种，全部由 mem_rules.json 声明）:
+    skill:// doc:// script:// cfg:// env:// fact:// rule:// cron:// mem://
     store://   外部记忆服务里的对象——只对接不 vendor：存储与语义检索都交给外部
                MCP 服务，本引擎只按退出码判定“还有没有这个对象”。command 未配置
                时一律记 ? 待全量版（绝不报断链），外部服务不可用也记 ? 不报断链。
@@ -92,7 +92,6 @@ DEFAULT_RULES = {
         "script": {"verify": "scripts_dir", "autofix": [], "report": "red"},
         "cfg": {"verify": "env_key", "autofix": [], "report": "red"},
         "env": {"verify": "env_key", "autofix": [], "report": "red"},
-        "viking": {"verify": "viking_uri", "autofix": [], "report": "pending"},
         "fact": {"verify": "fact_id", "autofix": [], "report": "pending"},
         "rule": {"verify": "rule_doc", "autofix": [], "report": "pending"},
         "cron": {"verify": "cron_id", "autofix": [], "report": "red"},
@@ -189,10 +188,6 @@ def v_env_key(target):
         if re.search(rf"^{re.escape(target)}\s*:", cfg_txt, re.M):
             return True, f"config.yaml 含 {target}"
     return False, f".env/config.yaml 无配置 {target}"
-
-
-def v_viking_uri(target):
-    return None, "viking 验证留全量版"
 
 
 def v_fact_id(target):
@@ -302,7 +297,7 @@ def v_store_ref(target):
 
 VERIFIERS = {
     "skill_dir": v_skill_dir, "path_exist": v_path_exist, "scripts_dir": v_scripts_dir,
-    "env_key": v_env_key, "viking_uri": v_viking_uri, "fact_id": v_fact_id,
+    "env_key": v_env_key, "fact_id": v_fact_id,
     "rule_doc": v_rule_doc, "cron_id": v_cron_id, "mem_key": v_mem_key,
     "store_ref": v_store_ref,
 }
@@ -566,10 +561,10 @@ USAGE = """mem_guard v2 — 记忆指针保卫系统（声明式规则表 + 四�
   python mem_guard.py --verbose   # 全正常也打印报告（人工自查用）
   python mem_guard.py --help      # 本帮助
 
-指针 scheme（11 种，清单与验证器全部由 mem_rules.json 声明）:
+指针 scheme（10 种，清单与验证器全部由 mem_rules.json 声明）:
   skill   skills/**/name/SKILL.md 存在          doc     路径存在
   script  scripts/ 下脚本存在                   cfg/env .env 或 config.yaml 有该 key
-  viking  Viking 记忆 URI（留全量版）           fact    事实库 id（留全量版）
+  fact    事实库 id（留全量版）
   rule    规则文档（留全量版）                  cron    $HERMES_HOME/cron/jobs.json 有该任务
   mem     同文件内另一个指针的 key 存在
   store   外部记忆服务里的对象（只对接不 vendor）：
